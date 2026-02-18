@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工事責任者 徹底攻略（穴埋め記述式）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: "Helvetica Neue", Arial, sans-serif; background-color: #f0f9ff; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // ==========================================
+        //  問題データベース (精鋭80問)
+        // ==========================================
+        const QUESTIONS_DB = [
+            // --- 制度・責任・基本 ---
+            { id: 1, text: "工事責任者制度の狙いは、安全・防火の（　　　）を習得することと、工事責任者としての自覚を促すことである。", answer: "基本ルール", hint: "最初に学ぶべき基礎的な決まり事。", explanation: "資料冒頭より。制度の狙いは「基本ルールの習得」と「自覚」です。" },
+            { id: 2, text: "安全配慮義務とは、事業者が労働者の「生命・（　　　）・健康」を危険から守るよう配慮すべき義務のことである。", answer: "身体", hint: "体（からだ）のこと。", explanation: "「生命・身体・健康」の3点セットで覚えましょう。" },
+            { id: 3, text: "安全配慮義務は、雇用契約等に基づく（　　　）上の義務（債務不履行責任）である。", answer: "民事", hint: "刑事や行政とは異なる法的な区分。", explanation: "損害賠償などを伴う「民事上」の責任です。" },
+            { id: 4, text: "2024年4月以降の制度変更により、工事責任者証の有効期限は一律（　　　）と定められた。", answer: "1年", hint: "毎年のテストで意識喚起を図るための期間。", explanation: "慣れや慢性化を防ぐため、期間は「1年」に短縮されました。" },
+            { id: 5, text: "工事責任者証を紛失した場合、（　　　）で本人が取得者であることを確認できた場合のみ再発行される。", answer: "管理リスト", hint: "データ台帳のこと。", explanation: "管理リストで確認できない場合は、再教育を受講する必要があります。" },
+            { id: 6, text: "労働災害や出火事故を起こし、安全管理措置が不適切と認められた場合、工事入札の（　　　）処分となる。", answer: "指名停止", hint: "仕事の発注を一定期間受けられなくなること。", explanation: "社会的責任として、指名停止などのペナルティが課されます。" },
+            { id: 7, text: "事業者責任の4重責任とは、刑事責任、民事責任、行政責任、および（　　　）責任である。", answer: "社会的", hint: "世間一般に対する責任。", explanation: "指名停止や信用の失墜などがこれに当たります。" },
+            { id: 8, text: "工事責任者は、下請け業者に対しても（　　　）を通じて安全配慮義務を負う。", answer: "指揮監督", hint: "指示し、監督すること。", explanation: "直接の雇用関係がなくても、指揮監督関係があれば義務が生じます。" },
+
+            // --- 構内ルール（一般・交通） ---
+            { id: 9, text: "工事エリアを明確にするため、ロープ等で区画し「（　　　）」の表示を行う。", answer: "関係者以外立入禁止", hint: "部外者は入ってはいけないという意味の8文字。", explanation: "第三者の立ち入りを防ぐための必須表示です。" },
+            { id: 10, text: "構内での歩行時、ポケットに手を入れて歩く（　　　）は禁止されている。", answer: "ポケットハンド", hint: "転倒時に手が出ない危険な歩き方。", explanation: "転倒時に受け身が取れないため厳禁です。" },
+            { id: 11, text: "構内の制限速度は、指定のない場所では時速（　　　）以下である。", answer: "20km", hint: "徐行レベルの速度。", explanation: "構内は一般道より遅い20km/h制限が基本です。" },
+            { id: 12, text: "工事現場で発生した産業廃棄物は、契約に基づき元請け・下請けが責任を持って適正に（　　　）する。", answer: "処理", hint: "持ち帰るなどして処分すること。", explanation: "構内のゴミ箱に捨ててはいけません。適正処理が必要です。" },
+            { id: 13, text: "構内作業届の作業責任者欄には、（　　　）印（二重丸）を記入する。", answer: "◎", hint: "責任者を強調する記号。", explanation: "誰が責任者か一目でわかるよう、二重丸で強調します。" },
+            { id: 14, text: "工事車両から離れる際は、エンジンを切り、キーを抜き、（　　　）をしなければならない。", answer: "施錠", hint: "鍵をかけること。", explanation: "盗難や誤操作防止のため、ロックは必須です。" },
+            { id: 15, text: "構内での喫煙は、指定された（　　　）でのみ許可されている。", answer: "喫煙所", hint: "タバコを吸っていい場所。", explanation: "歩きタバコや指定外での喫煙は厳禁です。" },
+            { id: 16, text: "自転車の夜間走行時は、必ず（　　　）を点灯しなければならない。", answer: "ライト", hint: "前照灯のこと。", explanation: "車からの視認性を高めるため無灯火は禁止です。" },
+
+            // --- 高所作業 ---
+            { id: 17, text: "高所作業とは、高さが（　　　）以上の作業で、墜落の恐れのある箇所の作業を指す。", answer: "2m", hint: "労働安全衛生法での基準高さ。", explanation: "2m以上が高所作業の定義です。" },
+            { id: 18, text: "高さ2m以上の高所作業では、（　　　）型墜落制止用器具の使用が原則である。", answer: "フルハーネス", hint: "全身を支えるタイプの安全帯。", explanation: "従来の胴ベルト型よりも安全性が高いフルハーネス型が原則です。" },
+            { id: 19, text: "脚立を使用する際、天板（一番上の板）に乗ることは（　　　）されている。", answer: "禁止", hint: "やってはいけないこと。", explanation: "天板はバランスを崩しやすく危険なため、乗ってはいけません。" },
+            { id: 20, text: "脚立作業では、左足・右足・両もも（または手）で体を支える（　　　）支持を徹底する。", answer: "3点", hint: "バランスを保つための接点数。", explanation: "常に3点で体を支えることで転落を防ぎます。" },
+            { id: 21, text: "高所作業車を使用する際は、必ず専任の（　　　）を配置しなければならない。", answer: "監視人", hint: "下で安全を見守る人。", explanation: "監視人は他の作業と兼務してはいけません。" },
+            { id: 22, text: "スレート屋根の上を歩行・作業する際は、踏み抜き防止のため（　　　）を設置してその上を移動する。", answer: "歩み板", hint: "体重を分散させるための板。", explanation: "スレートは劣化している可能性が高く、直接乗るのは厳禁です。" },
+            { id: 23, text: "移動式足場（ローリングタワー）に人を乗せたまま（　　　）させてはならない。", answer: "移動", hint: "場所を動かすこと。", explanation: "転倒の危険があるため、移動時は必ず降りる必要があります。" },
+            { id: 24, text: "はしごの上端は、架け渡した箇所から（　　　）cm以上突き出させる必要がある。", answer: "60", hint: "乗り移る際の手がかりとなる長さ。", explanation: "60cm以上の突き出しがないと、昇降時にバランスを崩します。" },
+            { id: 25, text: "脚立を立てて使用する際の理想的な角度は、水平に対して約（　　　）度である。", answer: "75", hint: "垂直より少し寝かせた角度。", explanation: "75度が最も安定する角度とされています。" },
+            { id: 26, text: "移動式足場を使用する際は、転倒防止のため（　　　）を張り出す。", answer: "アウトリガー", hint: "足場の横に張り出す支持脚。", explanation: "安定性を高めるために必須の装置です。" },
+            { id: 27, text: "高所作業車のバケット内で、手摺りや中桟に（　　　）をかけて作業してはならない。", answer: "足", hint: "身を乗り出すための行為。", explanation: "重心が高くなり転落する危険があります。" },
+            { id: 28, text: "2m以上の開口部には、囲いや（　　　）等の墜落防止措置を講じる。", answer: "手摺り", hint: "人が落ちないための柵。", explanation: "物理的な防御が必要です。" },
+
+            // --- 防火・火気管理 ---
+            { id: 29, text: "「特A区域」および「A区域」で火気使用作業を行った後は、（　　　）分以上の監視（残り火確認）が必要である。", answer: "60", hint: "1時間のこと。", explanation: "危険度が高いエリアでは60分以上の監視が義務です。" },
+            { id: 30, text: "「B区域」および「C区域」での火気使用後の監視時間は、（　　　）分以上である。", answer: "30", hint: "特Aの半分の時間。", explanation: "比較的危険度が低いエリアでも30分の監視が必要です。" },
+            { id: 31, text: "火気使用作業時は、消火器や水バケツを作業場所から（　　　）m以内に配置する。", answer: "5", hint: "すぐに手が届く距離。", explanation: "初期消火に遅れないよう、5m以内に準備します。" },
+            { id: 32, text: "溶接・溶断作業で火花を直接受ける場所には、JIS A種合格品の（　　　）を使用しなければならない。", answer: "防火シート", hint: "「スパッタシート」とも呼ぶ。", explanation: "「防炎シート」は貫通するため、火花を受ける場所には「防火シート」を使います。" },
+            { id: 33, text: "サンダー（グラインダー）作業における火花の飛散距離は、最大（　　　）mと想定されている。", answer: "4", hint: "溶断の半分より少し短い。", explanation: "サンダーは4m、溶断は10m飛びます。" },
+            { id: 34, text: "ガス溶断作業における火花の飛散距離は、最大（　　　）mと想定されている。", answer: "10", hint: "かなり遠くまで飛ぶ。", explanation: "溶断火花は広範囲に飛散するため、10m四方の養生が必要です。" },
+            { id: 35, text: "火気使用区域の「特A区域」とは、火気使用（　　　）区域のことである。", answer: "厳禁", hint: "絶対にダメという強い表現。", explanation: "特Aは「厳禁」、Aは「禁止」、Bは「制限」、Cは「注意」区域です。" },
+            { id: 36, text: "火災を発見した場合、最初に行うべき行動は、大きな声で（　　　）ことである。", answer: "知らせる", hint: "周囲に火事だと伝える。", explanation: "一人で消そうとせず、まずは周囲に周知し応援を呼びます。" },
+            { id: 37, text: "火災発生時、煙から逃げる際は姿勢を（　　　）して避難する。", answer: "低く", hint: "床に近い位置をとる。", explanation: "有毒な煙は上に溜まるため、低い姿勢で呼吸を確保します。" },
+            { id: 38, text: "消火器の使用手順「PASS」のPは、ピンを（　　　）ことを指す。", answer: "抜く", hint: "Pullの日本語訳。", explanation: "まず安全ピンを抜かないとレバーが握れません。" },
+            { id: 39, text: "特A・A区域での火気作業前には、可燃性ガスの（　　　）測定を実施する。", answer: "濃度", hint: "どれくらいガスがあるか。", explanation: "爆発下限界以下であることを確認します。" },
+            { id: 40, text: "火気使用許可証が必要な場合、現場の見やすい場所に（　　　）しなければならない。", answer: "掲示", hint: "貼り出すこと。", explanation: "許可を得て作業していることを明示します。" },
+
+            // --- 電気安全 ---
+            { id: 41, text: "100V以上の電動工具等を使用する際のコードリールには、（　　　）が付いているものを使用する。", answer: "漏電遮断器", hint: "ブレーカーのこと。", explanation: "感電防止のため、漏電遮断器付きの使用が必須です。" },
+            { id: 42, text: "コードリールを巻いたまま使用すると、（　　　）を持って発火する恐れがある。", answer: "熱", hint: "温度が上がること。", explanation: "巻いたままだとIHヒーターのように熱を持ち、被覆が溶けて発火します。" },
+            { id: 43, text: "電気配線の切断・撤去作業前には、必ず（　　　）を行い、電気が来ていないことを確認する。", answer: "検電", hint: "テスターや検電器を使う行為。", explanation: "ブレーカーを切ったつもりでも、検電による「無電圧確認」が必須です。" },
+            { id: 44, text: "設備機械の安全柵内に入る際は、スイッチを切り、操作盤に（　　　）をしてキーを携帯する。", answer: "パドロック", hint: "南京錠のこと。", explanation: "第三者による誤操作を防ぐため、物理的にロック（施錠）します。" },
+            { id: 45, text: "電動工具のコード被覆が破れて（　　　）が露出しているものは使用してはならない。", answer: "芯線", hint: "中の銅線のこと。", explanation: "芯線露出は感電やショートの直接的な原因になります。" },
+            { id: 46, text: "溶接機の（　　　）クリップは、溶接箇所の直近の母材に確実に接続する。", answer: "アース", hint: "電流を戻すための線。", explanation: "アース不良は迷走電流を引き起こし、離れた場所での発火原因になります。" },
+            { id: 47, text: "配電盤や分電盤の（　　　）には、物を置いてはならない。", answer: "前", hint: "扉が開くスペース。", explanation: "緊急時の操作や点検の妨げになるため、盤前はスペースを空けます。" },
+            { id: 48, text: "漏電遮断器が作動した際、復旧前に必ず（　　　）を取り除かなければならない。", answer: "原因", hint: "なぜ落ちたのか。", explanation: "原因（漏電や過負荷）を解消せずに復旧させると火災等の危険があります。" },
+            { id: 49, text: "電気工事士などの資格が必要な作業を、（　　　）で行ってはならない。", answer: "無資格", hint: "資格を持っていない状態。", explanation: "電気工事は法律で有資格者による施工が義務付けられています。" },
+            { id: 50, text: "高圧電路の停電作業では、誤送電防止のため（　　　）器具を取り付ける。", answer: "短絡接地", hint: "ショートアースのこと。", explanation: "万が一電気が流れても、アースに流して作業者を守るための措置です。" },
+
+            // --- 資格・教育・健康 ---
+            { id: 51, text: "クレーンで荷を吊る際、ワイヤーを荷に掛ける作業を（　　　）という。", answer: "玉掛け", hint: "「たま〇〇」。", explanation: "玉掛けは有資格者が行わなければなりません。" },
+            { id: 52, text: "2024年2月から義務化された、トラックの荷台昇降装置（テールゲートリフター）の操作には（　　　）が必要である。", answer: "特別教育", hint: "技能講習ではなく、この講習。", explanation: "法改正により特別教育の受講が必須となりました。" },
+            { id: 53, text: "有機溶剤を屋内で取り扱う作業には、有機溶剤（　　　）を選任しなければならない。", answer: "作業主任者", hint: "現場の指揮をとる責任者。", explanation: "中毒予防のため、作業主任者の指揮が必要です。" },
+            { id: 54, text: "振動工具を長時間使用することで発症する障害を（　　　）病という。", answer: "白ろう", hint: "指が白くなる病気。", explanation: "振動障害の一つです。使用時間の管理が必要です。" },
+            { id: 55, text: "熱中症予防のため、気温だけでなく（　　　）も考慮した暑さ指数（WBGT）に注意する。", answer: "湿度", hint: "ジメジメの度合い。", explanation: "湿度が高いと汗が蒸発せず、熱中症リスクが高まります。" },
+            { id: 56, text: "作業開始前のミーティング（TBM）では、危険予知（　　　）活動を行い、対策を共有する。", answer: "KY", hint: "危険(K)予知(Y)の略。", explanation: "その日の作業に潜む危険を予知し対策を決める活動です。" },
+            { id: 57, text: "アーク溶接作業を行うには、アーク溶接等（　　　）教育の修了が必要である。", answer: "特別", hint: "技能講習よりも基礎的な教育。", explanation: "アーク溶接は特別教育が必要です。" },
+            { id: 58, text: "ABS樹脂製のヘルメットの交換目安は、使用開始から（　　　）年以内である。", answer: "3", hint: "石の上にも〇年。", explanation: "樹脂は劣化するため、3年での交換が推奨されています。" },
+
+            // --- 災害事例・教訓 ---
+            { id: 59, text: "不休災害とは、仕事をお休み（休業）する必要がない程度の（　　　）な災害のことである。", answer: "軽微", hint: "軽いケガのこと。", explanation: "休業には至らないが、労働災害であることに変わりはありません。" },
+            { id: 60, text: "トラックの荷台から装置を降ろす際、装置が倒れてきた事例では、無理に（　　　）ようとして下敷きになった。", answer: "支え", hint: "手で持って止めること。", explanation: "重量物が倒れてきたら人間は支えきれません。逃げることが最優先です。" },
+            { id: 61, text: "塗装ブース火災の事例では、ピット内に溜まっていた（　　　）に溶接火花が引火した。", answer: "溶剤", hint: "シンナーなどの成分。", explanation: "見えない場所に溜まった可燃性ガスや溶剤への引火に注意が必要です。" },
+            { id: 62, text: "本牧での死亡事故は、大型車両が左折する際の（　　　）により警備員が巻き込まれた。", answer: "内輪差", hint: "前輪と後輪の軌道の差。", explanation: "大型車の死角と内輪差は、付近の作業者にとって致命的です。" },
+            { id: 63, text: "プレス機械のカバーを外す際、最後のボルトを外した瞬間に部材が（　　　）して指を挟んだ。", answer: "落下", hint: "落ちること。", explanation: "「これを外したらどうなるか」という物理的な予測不足が原因です。" },
+            { id: 64, text: "台車を使用する際、側面や前方を掴むと指を挟まれるため、必ず（　　　）を持って操作する。", answer: "ハンドル", hint: "持ち手のこと。", explanation: "手は内側に入れないのが鉄則です。" },
+            { id: 65, text: "フォークリフトの爪（フォーク）は、夜間は見えにくいため（　　　）事故の原因となりやすい。", answer: "つまずき", hint: "足が引っかかること。", explanation: "停止時はフォークを下げる、目立つ表示をする等の対策が必要です。" },
+            { id: 66, text: "ガードレールの修復作業で、無理に力をかけたためバランスを崩して（　　　）した事例がある。", answer: "転倒", hint: "倒れること。", explanation: "無理な体勢や不適切な工具の使用は事故の元です。" },
+
+            // --- その他・全般 ---
+            { id: 67, text: "整理・整頓・清掃・清潔の頭文字をとって（　　　）活動という。", answer: "4S", hint: "数字とアルファベット。", explanation: "安全の基本は4S（整理整頓）からです。" },
+            { id: 68, text: "「ヒヤリハット」とは、重大な災害には至らなかったが、ヒヤリとしたり（　　　）とした事例のこと。", answer: "ハッ", hint: "驚く様子。", explanation: "ヒヤリハットを放置せず対策することで、重大災害を防げます。" },
+            { id: 69, text: "クレーン作業中、吊り荷の（　　　）には絶対に入ってはならない。", answer: "下", hint: "荷物の真下の位置。", explanation: "落下すれば死亡事故に直結するため、絶対立入禁止です。" },
+            { id: 70, text: "作業手順を省略したり、近道をしたりする行動を（　　　）行動という。", answer: "不安全", hint: "安全ではない行動。", explanation: "事故の多くは、人の不安全行動（ヒューマンエラー）が原因です。" },
+            { id: 71, text: "工事責任者は、作業員の（　　　）状態を作業開始前に確認しなければならない。", answer: "健康", hint: "体調のこと。", explanation: "顔色や声の調子を見て、体調不良者がいないか確認します。" },
+            { id: 72, text: "工事標識（看板）には、工事名、工期、工事責任者名のほか、（　　　）を掲示する。", answer: "作業届", hint: "許可された書類の写し。", explanation: "構内作業届や火気使用許可証の掲示が必要です。" },
+            { id: 73, text: "安全第一とは、生産や品質よりも（　　　）の安全を最優先することである。", answer: "人命", hint: "人の命。", explanation: "迷ったら止める。何よりも人命と安全が優先されます。" },
+            { id: 74, text: "複数の会社が混在して作業する場合、（　　　）組織を設置し連絡調整を行う。", answer: "協議", hint: "話し合うこと。", explanation: "災害防止協議会などを通じて工程調整を行います。" },
+            { id: 75, text: "腰痛予防のため、重量物は腰だけで持たず、（　　　）を曲げて腰を落とし、脚力で持ち上げる。", answer: "膝", hint: "足の関節。", explanation: "重心を低くし、体に密着させて持ち上げます。" },
+            { id: 76, text: "工事責任者が現場を離れる際は、必ず（　　　）の責任者を指名し、作業員に周知する。", answer: "代理", hint: "代わりの人。", explanation: "指揮命令系統の空白を作らないためです。" },
+            { id: 77, text: "熱中症予防として、水分補給とともに（　　　）分の補給も重要である。", answer: "塩", hint: "汗で失われるミネラル。", explanation: "水だけ飲むと体液濃度が下がり危険です。" },
+            { id: 78, text: "クレーン作業で荷を吊り上げる際、ワイヤーが張った状態で一旦停止し、（　　　）を確認する。", answer: "地切り", hint: "荷が地面から少し離れた状態。", explanation: "荷の安定やバランスを確認する重要な手順です。" },
+            { id: 79, text: "有機溶剤を取り扱う際は、必ず（　　　）装置を稼働させ、換気を行う。", answer: "局所排気", hint: "その場の空気を吸い出す装置。", explanation: "有毒なガスを吸い込まないための対策です。" },
+            { id: 80, text: "作業終了後は、工具の片付け、清掃を行い、（　　　）のない状態にしてから退出する。", answer: "残り火", hint: "火種が残っていないこと。", explanation: "火気作業後は特に重要です。" }
+        ];
+
+        // ==========================================
+        //  アプリ本体
+        // ==========================================
+        function App() {
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [userPreInput, setUserInput] = useState("");
+            const [isAnswered, setIsAnswered] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const inputRef = useRef(null);
+
+            // 初期化処理（出題ロジック）
+            useEffect(() => {
+                initQuiz();
+            }, []);
+
+            // 出題ロジック：履歴を考慮して20問選出
+            const initQuiz = () => {
+                // 1. 履歴の取得（ローカルストレージ）
+                const history = JSON.parse(localStorage.getItem('quizHistory_final') || '[]');
+                // 過去2回分の出題IDをフラットな配列にする
+                const recentIds = history.flat();
+
+                // 2. 問題のフィルタリング（直近に出た問題を除外）
+                let availableQuestions = QUESTIONS_DB.filter(q => !recentIds.includes(q.id));
+
+                // ※もし除外しすぎて20問未満になったら、全問題から選ぶ（エラー回避）
+                if (availableQuestions.length < 20) {
+                    availableQuestions = [...QUESTIONS_DB];
+                }
+
+                // 3. ランダムにシャッフルして20問抽出
+                const shuffled = availableQuestions.sort(() => 0.5 - Math.random());
+                const selectedQuestions = shuffled.slice(0, 20);
+
+                setQuestions(selectedQuestions);
+                setCurrentIndex(0);
+                setScore(0);
+                setShowResult(false);
+            };
+
+            // 結果保存ロジック（今回の問題を履歴に追加）
+            const saveHistory = (currentQuestions) => {
+                const currentIds = currentQuestions.map(q => q.id);
+                let history = JSON.parse(localStorage.getItem('quizHistory_final') || '[]');
+                
+                // 新しい履歴を先頭に追加
+                history.unshift(currentIds);
+                
+                // 履歴は最新2回分だけ保持（それ以上は削除）
+                if (history.length > 2) {
+                    history = history.slice(0, 2);
+                }
+                
+                localStorage.setItem('quizHistory_final', JSON.stringify(history));
+            };
+
+            // 入力欄にフォーカス
+            useEffect(() => {
+                if (!showResult && !isAnswered && inputRef.current) {
+                    inputRef.current.focus();
+                }
+            }, [currentIndex, showResult, isAnswered]);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!userPreInput.trim()) return;
+
+                const currentQ = questions[currentIndex];
+
+                // 判定ロジック（全角半角、大文字小文字を無視して比較）
+                const normalize = (str) => str.trim().replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).toLowerCase();
+                const inputClean = normalize(userPreInput);
+                const answerClean = normalize(currentQ.answer);
+                
+                // 判定：完全一致 または ユーザーの入力が正解を含んでいる（例: "20km/h" に対して "20km" もOKとするか）
+                // 今回は「穴埋め」なので、原則完全一致を目指すが、
+                // 「20km」と「20km/h」や、「1年」と「1」などの表記ゆれを許容するため緩めに判定。
+                const isMatch = inputClean === answerClean || (answerClean.length > 1 && inputClean.includes(answerClean));
+
+                setIsCorrect(isMatch);
+                if (isMatch) setScore(s => s + 1);
+                setIsAnswered(true);
+            };
+
+            const handleNext = () => {
+                if (currentIndex + 1 < questions.length) {
+                    setCurrentIndex(c => c + 1);
+                    setUserInput("");
+                    setIsAnswered(false);
+                    setIsCorrect(false);
+                } else {
+                    // 全問終了
+                    saveHistory(questions);
+                    setShowResult(true);
+                }
+            };
+
+            const restart = () => {
+                setUserInput("");
+                setIsAnswered(false);
+                setIsCorrect(false);
+                initQuiz(); // 再度抽選からスタート
+            };
+
+            if (questions.length === 0) return <div className="p-10 text-center">読み込み中...</div>;
+
+            const currentQ = questions[currentIndex];
+            const isPassed = score >= 16; // 20問中16問（80%）で合格
+
+            // 結果画面
+            if (showResult) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white rounded-xl shadow-xl p-8 max-w-md w-full text-center">
+                            <h2 className="text-2xl font-bold mb-4 text-gray-800">試験結果</h2>
+                            
+                            <div className="mb-6">
+                                <div className="text-5xl font-bold text-gray-800 mb-2">
+                                    {score} <span className="text-2xl text-gray-500">/ 20問</span>
+                                </div>
+                                <div className="text-lg font-medium text-gray-600">
+                                    正答率: {Math.round((score / 20) * 100)}%
+                                </div>
+                            </div>
+
+                            {isPassed ? (
+                                <div className="bg-green-100 border-2 border-green-500 text-green-800 p-6 rounded-lg mb-8 animate-bounce">
+                                    <p className="text-2xl font-bold mb-1">🈴 合格</p>
+                                    <p className="text-sm font-bold">おめでとうございます！</p>
+                                    <p className="text-xs mt-2">基準の8割（16問）をクリアしました。</p>
+                                </div>
+                            ) : (
+                                <div className="bg-red-50 border-2 border-red-400 text-red-800 p-6 rounded-lg mb-8">
+                                    <p className="text-2xl font-bold mb-1">不合格</p>
+                                    <p className="text-sm">あと {16 - score} 問で合格です。</p>
+                                    <p className="text-xs mt-2">基本ルールと数値を再確認しましょう。</p>
+                                </div>
+                            )}
+
+                            <button onClick={restart} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition shadow-lg">
+                                次の20問に挑戦する
+                            </button>
+                            <p className="text-xs text-gray-400 mt-4">
+                                ※次回は、今回出題された問題以外から優先的に出題されます。
+                            </p>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-slate-100 flex flex-col items-center p-2 md:p-6">
+                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col min-h-[500px]">
+                        {/* ヘッダー */}
+                        <div className="bg-blue-700 p-4 text-white flex justify-between items-center sticky top-0 z-10">
+                            <div className="font-bold text-lg md:text-xl">工事責任者 徹底攻略</div>
+                            <div className="text-sm bg-blue-800 px-3 py-1 rounded-full font-mono">
+                                No. {currentIndex + 1} / 20
+                            </div>
+                        </div>
+
+                        {/* 問題エリア */}
+                        <div className="p-6 md:p-10 flex-grow flex flex-col justify-center">
+                            {/* 問題文の穴埋め表示ロジック */}
+                            <div className="text-lg md:text-2xl font-medium text-gray-800 leading-loose mb-10">
+                                {currentQ.text.split('（　　　）').map((part, i, arr) => (
+                                    <span key={i}>
+                                        {part}
+                                        {i < arr.length - 1 && (
+                                            <span className="inline-block bg-gray-200 border-b-4 border-gray-400 px-2 mx-1 rounded text-transparent select-none min-w-[80px] text-center relative top-1">
+                                                {/* ここに答えが入るイメージ */}
+                                                <span className="opacity-0">Answer</span>
+                                            </span>
+                                        )}
+                                    </span>
+                                ))}
+                            </div>
+
+                            {/* 入力・回答エリア */}
+                            {!isAnswered ? (
+                                <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto fade-in">
+                                    <div className="mb-4 text-center">
+                                        <span className="inline-block bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-bold border border-yellow-200 shadow-sm">
+                                            💡 ヒント: {currentQ.hint}
+                                        </span>
+                                    </div>
+                                    <input
+                                        ref={inputRef}
+                                        type="text"
+                                        value={userPreInput}
+                                        onChange={(e) => setUserInput(e.target.value)}
+                                        placeholder="回答を入力..."
+                                        className="w-full text-center text-2xl p-4 border-2 border-blue-200 rounded-xl focus:border-blue-600 focus:ring-4 focus:ring-blue-100 focus:outline-none mb-6 transition-all"
+                                        autoComplete="off"
+                                    />
+                                    <button 
+                                        type="submit" 
+                                        disabled={!userPreInput}
+                                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-lg font-bold py-4 rounded-xl transition shadow-md active:scale-[0.98]"
+                                    >
+                                        回答する
+                                    </button>
+                                </form>
+                            ) : (
+                                <div className="w-full max-w-lg mx-auto fade-in">
+                                    {/* 正誤判定 */}
+                                    <div className={`p-5 rounded-xl border-l-8 mb-6 flex items-center gap-4 shadow-sm ${isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-red-50 border-red-500 text-red-900'}`}>
+                                        <div className="text-4xl">
+                                            {isCorrect ? '◎' : '✕'}
+                                        </div>
+                                        <div className="flex-grow">
+                                            <div className="text-xs opacity-70 mb-1">あなたの回答</div>
+                                            <div className="font-bold text-xl">{userPreInput}</div>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="text-lg font-bold">{isCorrect ? '正解！' : '不正解'}</div>
+                                        </div>
+                                    </div>
+
+                                    {/* 正解・解説表示 */}
+                                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 mb-8">
+                                        <div className="mb-4 pb-4 border-b border-slate-200">
+                                            <div className="text-sm text-gray-500 mb-1">正解</div>
+                                            <div className="text-3xl font-bold text-blue-700 tracking-wider">
+                                                {currentQ.answer}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-sm text-gray-500 mb-1 font-bold flex items-center gap-2">
+                                                <span>解説</span>
+                                            </div>
+                                            <p className="text-gray-700 leading-relaxed font-medium">
+                                                {currentQ.explanation}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button 
+                                        onClick={handleNext}
+                                        className="w-full bg-slate-800 hover:bg-slate-900 text-white text-lg font-bold py-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg active:scale-[0.98]"
+                                    >
+                                        {currentIndex + 1 < 20 ? "次の問題へ" : "結果を見る"}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
